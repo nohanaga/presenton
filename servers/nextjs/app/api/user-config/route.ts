@@ -44,6 +44,16 @@ export async function POST(request: Request) {
     LLM: userConfig.LLM || existingConfig.LLM,
     OPENAI_API_KEY: userConfig.OPENAI_API_KEY || existingConfig.OPENAI_API_KEY,
     OPENAI_MODEL: userConfig.OPENAI_MODEL || existingConfig.OPENAI_MODEL,
+    AZURE_OPENAI_API_KEY:
+      userConfig.AZURE_OPENAI_API_KEY || existingConfig.AZURE_OPENAI_API_KEY,
+    AZURE_OPENAI_ENDPOINT:
+      userConfig.AZURE_OPENAI_ENDPOINT || existingConfig.AZURE_OPENAI_ENDPOINT,
+    AZURE_OPENAI_CHAT_DEPLOYMENT_NAME:
+      userConfig.AZURE_OPENAI_CHAT_DEPLOYMENT_NAME ||
+      existingConfig.AZURE_OPENAI_CHAT_DEPLOYMENT_NAME,
+    AZURE_OPENAI_API_VERSION:
+      userConfig.AZURE_OPENAI_API_VERSION ||
+      existingConfig.AZURE_OPENAI_API_VERSION,
     GOOGLE_API_KEY: userConfig.GOOGLE_API_KEY || existingConfig.GOOGLE_API_KEY,
     GOOGLE_MODEL: userConfig.GOOGLE_MODEL || existingConfig.GOOGLE_MODEL,
     ANTHROPIC_API_KEY:

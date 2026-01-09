@@ -44,6 +44,9 @@ from utils.async_iterator import iterator_to_async
 from utils.dummy_functions import do_nothing_async
 from utils.get_env import (
     get_anthropic_api_key_env,
+    get_azure_openai_api_key_env,
+    get_azure_openai_api_version_env,
+    get_azure_openai_endpoint_env,
     get_custom_llm_api_key_env,
     get_custom_llm_url_env,
     get_disable_thinking_env,
@@ -79,6 +82,7 @@ class LLMClient:
         if (
             self.llm_provider == LLMProvider.OLLAMA
             or self.llm_provider == LLMProvider.CUSTOM
+            or self.llm_provider == LLMProvider.AZURE_OPENAI
         ):
             return False
         return parse_bool_or_none(get_web_grounding_env()) or False
@@ -92,6 +96,8 @@ class LLMClient:
         match self.llm_provider:
             case LLMProvider.OPENAI:
                 return self._get_openai_client()
+            case LLMProvider.AZURE_OPENAI:
+                return self._get_azure_openai_client()
             case LLMProvider.GOOGLE:
                 return self._get_google_client()
             case LLMProvider.ANTHROPIC:
@@ -103,7 +109,7 @@ class LLMClient:
             case _:
                 raise HTTPException(
                     status_code=400,
-                    detail="LLM Provider must be either openai, google, anthropic, ollama, or custom",
+                    detail="LLM Provider must be either openai, azure_openai, google, anthropic, ollama, or custom",
                 )
 
     def _get_openai_client(self):
@@ -113,6 +119,31 @@ class LLMClient:
                 detail="OpenAI API Key is not set",
             )
         return AsyncOpenAI()
+
+    def _get_azure_openai_client(self):
+        if not get_azure_openai_api_key_env():
+            raise HTTPException(
+                status_code=400,
+                detail="Azure OpenAI API Key is not set",
+            )
+
+        if not get_azure_openai_endpoint_env():
+            raise HTTPException(
+                status_code=400,
+                detail="Azure OpenAI Endpoint is not set",
+            )
+
+        if not get_azure_openai_api_version_env():
+            raise HTTPException(
+                status_code=400,
+                detail="Azure OpenAI API Version is not set",
+            )
+
+        base_url = f"{get_azure_openai_endpoint_env().rstrip('/')}/openai/v1/"
+        return AsyncOpenAI(
+            api_key=get_azure_openai_api_key_env(),
+            base_url=base_url,
+        )
 
     def _get_google_client(self):
         if not get_google_api_key_env():
@@ -412,7 +443,7 @@ class LLMClient:
 
         content = None
         match self.llm_provider:
-            case LLMProvider.OPENAI:
+            case LLMProvider.OPENAI | LLMProvider.AZURE_OPENAI:
                 content = await self._generate_openai(
                     model=model,
                     messages=messages,
@@ -786,7 +817,7 @@ class LLMClient:
 
         content = None
         match self.llm_provider:
-            case LLMProvider.OPENAI:
+            case LLMProvider.OPENAI | LLMProvider.AZURE_OPENAI:
                 content = await self._generate_openai_structured(
                     model=model,
                     messages=messages,
@@ -1105,7 +1136,7 @@ class LLMClient:
         parsed_tools = self.tool_calls_handler.parse_tools(tools)
 
         match self.llm_provider:
-            case LLMProvider.OPENAI:
+            case LLMProvider.OPENAI | LLMProvider.AZURE_OPENAI:
                 return self._stream_openai(
                     model=model,
                     messages=messages,
@@ -1529,7 +1560,7 @@ class LLMClient:
         parsed_tools = self.tool_calls_handler.parse_tools(tools)
 
         match self.llm_provider:
-            case LLMProvider.OPENAI:
+            case LLMProvider.OPENAI | LLMProvider.AZURE_OPENAI:
                 return self._stream_openai_structured(
                     model=model,
                     messages=messages,

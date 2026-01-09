@@ -11,6 +11,10 @@ from utils.get_env import (
     get_anthropic_api_key_env,
     get_anthropic_model_env,
     get_can_change_keys_env,
+    get_azure_openai_api_key_env,
+    get_azure_openai_api_version_env,
+    get_azure_openai_chat_deployment_name_env,
+    get_azure_openai_endpoint_env,
     get_google_model_env,
     get_openai_api_key_env,
     get_openai_model_env,
@@ -52,6 +56,18 @@ async def check_llm_and_image_provider_api_or_model_availability():
                     print("-" * 50)
                     print("Available models: ", available_models)
                     raise Exception(f"Model {openai_model} is not available")
+
+        elif get_llm_provider() == LLMProvider.AZURE_OPENAI:
+            if not get_azure_openai_api_key_env():
+                raise Exception("AZURE_OPENAI_API_KEY must be provided")
+            if not get_azure_openai_endpoint_env():
+                raise Exception("AZURE_OPENAI_ENDPOINT must be provided")
+            if not get_azure_openai_api_version_env():
+                raise Exception("AZURE_OPENAI_API_VERSION must be provided")
+            if not get_azure_openai_chat_deployment_name_env():
+                raise Exception(
+                    "AZURE_OPENAI_CHAT_DEPLOYMENT_NAME must be provided"
+                )
 
         elif get_llm_provider() == LLMProvider.GOOGLE:
             google_api_key = get_google_api_key_env()
@@ -140,9 +156,15 @@ async def check_llm_and_image_provider_api_or_model_availability():
             selected_image_provider == ImageProvider.DALLE3
             or selected_image_provider == ImageProvider.GPT_IMAGE_1_5
         ):
-            openai_api_key = get_openai_api_key_env()
-            if not openai_api_key:
-                raise Exception("OPENAI_API_KEY must be provided")
+            if get_llm_provider() == LLMProvider.AZURE_OPENAI:
+                if not get_azure_openai_api_key_env():
+                    raise Exception("AZURE_OPENAI_API_KEY must be provided")
+                if not get_azure_openai_endpoint_env():
+                    raise Exception("AZURE_OPENAI_ENDPOINT must be provided")
+            else:
+                openai_api_key = get_openai_api_key_env()
+                if not openai_api_key:
+                    raise Exception("OPENAI_API_KEY must be provided")
 
         elif selected_image_provider == ImageProvider.COMFYUI:
             comfyui_url = get_comfyui_url_env()

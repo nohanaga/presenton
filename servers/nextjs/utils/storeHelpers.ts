@@ -59,6 +59,20 @@ export const hasValidLLMConfig = (llmConfig: LLMConfig) => {
     llmConfig.CUSTOM_MODEL !== null &&
     llmConfig.CUSTOM_MODEL !== undefined;
 
+  const isAzureOpenAIConfigValid =
+    llmConfig.AZURE_OPENAI_API_KEY !== "" &&
+    llmConfig.AZURE_OPENAI_API_KEY !== null &&
+    llmConfig.AZURE_OPENAI_API_KEY !== undefined &&
+    llmConfig.AZURE_OPENAI_ENDPOINT !== "" &&
+    llmConfig.AZURE_OPENAI_ENDPOINT !== null &&
+    llmConfig.AZURE_OPENAI_ENDPOINT !== undefined &&
+    llmConfig.AZURE_OPENAI_CHAT_DEPLOYMENT_NAME !== "" &&
+    llmConfig.AZURE_OPENAI_CHAT_DEPLOYMENT_NAME !== null &&
+    llmConfig.AZURE_OPENAI_CHAT_DEPLOYMENT_NAME !== undefined &&
+    llmConfig.AZURE_OPENAI_API_VERSION !== "" &&
+    llmConfig.AZURE_OPENAI_API_VERSION !== null &&
+    llmConfig.AZURE_OPENAI_API_VERSION !== undefined;
+
   const shouldValidateImages = !llmConfig.DISABLE_IMAGE_GENERATION;
 
   const isImageConfigValid = () => {
@@ -71,9 +85,13 @@ export const hasValidLLMConfig = (llmConfig: LLMConfig) => {
       case "pixabay":
         return llmConfig.PIXABAY_API_KEY && llmConfig.PIXABAY_API_KEY !== "";
       case "dall-e-3":
-        return llmConfig.OPENAI_API_KEY && llmConfig.OPENAI_API_KEY !== "";
+        return llmConfig.LLM === "azure_openai"
+          ? llmConfig.AZURE_OPENAI_API_KEY && llmConfig.AZURE_OPENAI_API_KEY !== ""
+          : llmConfig.OPENAI_API_KEY && llmConfig.OPENAI_API_KEY !== "";
       case "gpt-image-1.5":
-        return llmConfig.OPENAI_API_KEY && llmConfig.OPENAI_API_KEY !== "";
+        return llmConfig.LLM === "azure_openai"
+          ? llmConfig.AZURE_OPENAI_API_KEY && llmConfig.AZURE_OPENAI_API_KEY !== ""
+          : llmConfig.OPENAI_API_KEY && llmConfig.OPENAI_API_KEY !== "";
       case "gemini_flash":
         return llmConfig.GOOGLE_API_KEY && llmConfig.GOOGLE_API_KEY !== "";
       case "nanobanana_pro":
@@ -88,6 +106,8 @@ export const hasValidLLMConfig = (llmConfig: LLMConfig) => {
   const isLLMConfigValid =
     llmConfig.LLM === "openai"
       ? isOpenAIConfigValid
+      : llmConfig.LLM === "azure_openai"
+      ? isAzureOpenAIConfigValid
       : llmConfig.LLM === "google"
       ? isGoogleConfigValid
       : llmConfig.LLM === "anthropic"

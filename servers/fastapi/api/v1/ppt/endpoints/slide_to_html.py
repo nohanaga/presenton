@@ -127,11 +127,47 @@ class TemplateInfo(BaseModel):
     created_at: Optional[datetime] = None
 
 
+def _get_responses_client_and_model():
+    llm = (os.getenv("LLM") or "openai").strip().lower()
+
+    if llm == "azure_openai":
+        azure_api_key = os.getenv("AZURE_OPENAI_API_KEY")
+        azure_endpoint = os.getenv("AZURE_OPENAI_ENDPOINT")
+        azure_deployment = os.getenv("AZURE_OPENAI_CHAT_DEPLOYMENT_NAME")
+
+        missing = [
+            name
+            for name, value in [
+                ("AZURE_OPENAI_API_KEY", azure_api_key),
+                ("AZURE_OPENAI_ENDPOINT", azure_endpoint),
+                ("AZURE_OPENAI_CHAT_DEPLOYMENT_NAME", azure_deployment),
+            ]
+            if not value
+        ]
+        if missing:
+            raise HTTPException(
+                status_code=500,
+                detail=f"Missing env vars for Azure OpenAI: {', '.join(missing)}",
+            )
+
+        base_url = f"{azure_endpoint.rstrip('/')}/openai/v1/"
+        return (OpenAI(api_key=azure_api_key, base_url=base_url), azure_deployment)
+
+    api_key = os.getenv("OPENAI_API_KEY")
+    if not api_key:
+        raise HTTPException(
+            status_code=500, detail="OPENAI_API_KEY environment variable not set"
+        )
+
+    return OpenAI(api_key=api_key), "gpt-5"
+
+
 async def generate_html_from_slide(
     base64_image: str,
     media_type: str,
     xml_content: str,
-    api_key: str,
+    client,
+    model: str,
     fonts: Optional[List[str]] = None,
 ) -> str:
     """
@@ -154,8 +190,6 @@ async def generate_html_from_slide(
         f"Generating HTML from slide image and XML using OpenAI GPT-5 Responses API..."
     )
     try:
-        client = OpenAI(api_key=api_key)
-
         # Compose input for Responses API. Include system prompt, image (separate), OXML and optional fonts text.
         data_url = f"data:{media_type};base64,{base64_image}"
         fonts_text = (
@@ -177,7 +211,7 @@ async def generate_html_from_slide(
 
         print("Making Responses API request for HTML generation...")
         response = client.responses.create(
-            model="gpt-5",
+            model=model,
             input=input_payload,
             reasoning={"effort": "high"},
             text={"verbosity": "low"},
@@ -228,7 +262,8 @@ async def generate_html_from_slide(
 
 async def generate_react_component_from_html(
     html_content: str,
-    api_key: str,
+    client,
+    model: str,
     image_base64: Optional[str] = None,
     media_type: Optional[str] = None,
 ) -> str:
@@ -246,8 +281,6 @@ async def generate_react_component_from_html(
         HTTPException: If API call fails or no content is generated
     """
     try:
-        client = OpenAI(api_key=api_key)
-
         print("Making Responses API request for React component generation...")
 
         # Build payload with optional image
@@ -262,7 +295,7 @@ async def generate_react_component_from_html(
         ]
 
         response = client.responses.create(
-            model="gpt-5",
+            model=model,
             input=input_payload,
             reasoning={"effort": "minimal"},
             text={"verbosity": "low"},
@@ -336,7 +369,8 @@ async def edit_html_with_images(
     media_type: str,
     html_content: str,
     prompt: str,
-    api_key: str,
+    client,
+    model: str,
 ) -> str:
     """
     Edit HTML content based on one or two images and a text prompt using OpenAI GPT-5 Responses API.
@@ -356,8 +390,6 @@ async def edit_html_with_images(
         HTTPException: If API call fails or no content is generated
     """
     try:
-        client = OpenAI(api_key=api_key)
-
         print("Making Responses API request for HTML editing...")
 
         current_data_url = f"data:{media_type};base64,{current_ui_base64}"
@@ -384,7 +416,7 @@ async def edit_html_with_images(
         ]
 
         response = client.responses.create(
-            model="gpt-5",
+            model=model,
             input=input_payload,
             reasoning={"effort": "low"},
             text={"verbosity": "low"},
@@ -446,12 +478,7 @@ async def convert_slide_to_html(request: SlideToHtmlRequest):
         SlideToHtmlResponse with generated HTML
     """
     try:
-        # Get OpenAI API key from environment
-        api_key = os.getenv("OPENAI_API_KEY")
-        if not api_key:
-            raise HTTPException(
-                status_code=500, detail="OPENAI_API_KEY environment variable not set"
-            )
+        client, model = _get_responses_client_and_model()
 
         # Resolve image path to actual file system path
         image_path = request.image
@@ -499,7 +526,8 @@ async def convert_slide_to_html(request: SlideToHtmlRequest):
             base64_image=base64_image,
             media_type=media_type,
             xml_content=request.xml,
-            api_key=api_key,
+            client=client,
+            model=model,
             fonts=request.fonts,
         )
 
@@ -531,12 +559,7 @@ async def convert_html_to_react(request: HtmlToReactRequest):
         HtmlToReactResponse with generated React component
     """
     try:
-        # Get OpenAI API key from environment
-        api_key = os.getenv("OPENAI_API_KEY")
-        if not api_key:
-            raise HTTPException(
-                status_code=500, detail="OPENAI_API_KEY environment variable not set"
-            )
+        client, model = _get_responses_client_and_model()
 
         # Validate HTML content
         if not request.html or not request.html.strip():
@@ -574,7 +597,8 @@ async def convert_html_to_react(request: HtmlToReactRequest):
         # Convert HTML to React component
         react_component = await generate_react_component_from_html(
             html_content=request.html,
-            api_key=api_key,
+            client=client,
+            model=model,
             image_base64=image_b64,
             media_type=media_type,
         )
@@ -621,12 +645,7 @@ async def edit_html_with_images_endpoint(
         HtmlEditResponse with edited HTML
     """
     try:
-        # Get OpenAI API key from environment
-        api_key = os.getenv("OPENAI_API_KEY")
-        if not api_key:
-            raise HTTPException(
-                status_code=500, detail="OPENAI_API_KEY environment variable not set"
-            )
+        client, model = _get_responses_client_and_model()
 
         # Validate inputs
         if not html or not html.strip():
@@ -671,7 +690,8 @@ async def edit_html_with_images_endpoint(
             media_type=media_type,
             html_content=html,
             prompt=prompt,
-            api_key=api_key,
+            client=client,
+            model=model,
         )
 
         edited_html = edited_html.replace("```html", "").replace("```", "")

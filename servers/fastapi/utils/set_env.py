@@ -29,6 +29,22 @@ def set_openai_model_env(value):
     os.environ["OPENAI_MODEL"] = value
 
 
+def set_azure_openai_api_key_env(value):
+    os.environ["AZURE_OPENAI_API_KEY"] = value
+
+
+def set_azure_openai_endpoint_env(value):
+    os.environ["AZURE_OPENAI_ENDPOINT"] = value
+
+
+def set_azure_openai_chat_deployment_name_env(value):
+    os.environ["AZURE_OPENAI_CHAT_DEPLOYMENT_NAME"] = value
+
+
+def set_azure_openai_api_version_env(value):
+    os.environ["AZURE_OPENAI_API_VERSION"] = value
+
+
 def set_google_api_key_env(value):
     os.environ["GOOGLE_API_KEY"] = value
 

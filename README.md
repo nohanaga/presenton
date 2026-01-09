@@ -83,9 +83,13 @@ Open http://localhost:5000 on browser of your choice to use Presenton.
 You may want to directly provide your API KEYS as environment variables and keep them hidden. You can set these environment variables to achieve it.
 
 - **CAN_CHANGE_KEYS=[true/false]**: Set this to **false** if you want to keep API Keys hidden and make them unmodifiable.
-- **LLM=[openai/google/anthropic/ollama/custom]**: Select **LLM** of your choice.
+- **LLM=[openai/azure_openai/google/anthropic/ollama/custom]**: Select **LLM** of your choice.
 - **OPENAI_API_KEY=[Your OpenAI API Key]**: Provide this if **LLM** is set to **openai**
 - **OPENAI_MODEL=[OpenAI Model ID]**: Provide this if **LLM** is set to **openai** (default: "gpt-4.1")
+- **AZURE_OPENAI_API_KEY=[Your Azure OpenAI API Key]**: Provide this if **LLM** is set to **azure_openai**
+- **AZURE_OPENAI_ENDPOINT=[Your Azure OpenAI Endpoint]**: Provide this if **LLM** is set to **azure_openai** (example: `https://xxx.openai.azure.com/`)
+- **AZURE_OPENAI_CHAT_DEPLOYMENT_NAME=[Your Azure OpenAI Chat Deployment Name]**: Provide this if **LLM** is set to **azure_openai** (this deployment name is passed as the `model` parameter)
+- **AZURE_OPENAI_API_VERSION=[Azure OpenAI API Version]**: Provide this if **LLM** is set to **azure_openai** (example: `2025-04-01-preview`)
 - **GOOGLE_API_KEY=[Your Google API Key]**: Provide this if **LLM** is set to **google**
 - **GOOGLE_MODEL=[Google Model ID]**: Provide this if **LLM** is set to **google** (default: "models/gemini-2.0-flash")
 - **ANTHROPIC_API_KEY=[Your Anthropic API Key]**: Provide this if **LLM** is set to **anthropic**
@@ -143,6 +147,21 @@ docker run -it --name presenton -p 5000:80 -e LLM="anthropic" -e ANTHROPIC_API_K
 ```
 
 ### Using OpenAI Compatible API
+### Using Azure OpenAI
+
+```bash
+docker run -it --name presenton -p 5000:80 \
+  -e LLM="azure_openai" \
+  -e AZURE_OPENAI_API_KEY="******" \
+  -e AZURE_OPENAI_ENDPOINT="https://xxx.openai.azure.com/" \
+  -e AZURE_OPENAI_CHAT_DEPLOYMENT_NAME="gpt-5.2" \
+  -e AZURE_OPENAI_API_VERSION="2025-04-01-preview" \
+  -e IMAGE_PROVIDER="pexels" \
+  -e PEXELS_API_KEY="*******" \
+  -e CAN_CHANGE_KEYS="false" \
+  -v "./app_data:/app_data" ghcr.io/presenton/presenton:latest
+```
+
 
 ```bash
 docker run -it -p 5000:80 -e CAN_CHANGE_KEYS="false"  -e LLM="custom" -e CUSTOM_LLM_URL="http://*****" -e CUSTOM_LLM_API_KEY="*****" -e CUSTOM_MODEL="llama3.2:3b" -e IMAGE_PROVIDER="pexels" -e  PEXELS_API_KEY="********" -v "./app_data:/app_data" ghcr.io/presenton/presenton:latest

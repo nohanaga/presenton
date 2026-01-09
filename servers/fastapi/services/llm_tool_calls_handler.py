@@ -55,7 +55,12 @@ class LLMToolCallsHandler:
             self.dynamic_tools.append(tool)
 
         match self.client.llm_provider:
-            case LLMProvider.OPENAI | LLMProvider.OLLAMA | LLMProvider.CUSTOM:
+            case (
+                LLMProvider.OPENAI
+                | LLMProvider.AZURE_OPENAI
+                | LLMProvider.OLLAMA
+                | LLMProvider.CUSTOM
+            ):
                 return self.parse_tool_openai(tool, strict)
             case LLMProvider.ANTHROPIC:
                 return self.parse_tool_anthropic(tool)
@@ -183,6 +188,8 @@ class LLMToolCallsHandler:
         match self.client.llm_provider:
             case LLMProvider.OPENAI:
                 return await self.search_web_tool_call_handler_openai(arguments)
+            case LLMProvider.AZURE_OPENAI:
+                return "Web search is not supported for Azure OpenAI provider in this configuration."
             case LLMProvider.ANTHROPIC:
                 return await self.search_web_tool_call_handler_anthropic(arguments)
             case LLMProvider.GOOGLE:

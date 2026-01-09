@@ -9,8 +9,11 @@ from openai import NOT_GIVEN, AsyncOpenAI
 from models.image_prompt import ImagePrompt
 from models.sql.image_asset import ImageAsset
 from utils.get_env import (
+    get_azure_openai_api_key_env,
+    get_azure_openai_endpoint_env,
     get_dall_e_3_quality_env,
     get_gpt_image_1_5_quality_env,
+    get_openai_api_key_env,
     get_pexels_api_key_env,
 )
 from utils.get_env import get_pixabay_api_key_env
@@ -26,6 +29,7 @@ from utils.image_provider import (
     is_dalle3_selected,
     is_comfyui_selected,
 )
+from utils.llm_provider import is_azure_openai_selected
 import uuid
 
 
@@ -107,7 +111,29 @@ class ImageGenerationService:
     async def generate_image_openai(
         self, prompt: str, output_directory: str, model: str, quality: str
     ) -> str:
-        client = AsyncOpenAI()
+        if is_azure_openai_selected():
+            azure_api_key = get_azure_openai_api_key_env()
+            azure_endpoint = get_azure_openai_endpoint_env()
+            if not azure_api_key:
+                raise HTTPException(
+                    status_code=500,
+                    detail="AZURE_OPENAI_API_KEY must be provided for image generation",
+                )
+            if not azure_endpoint:
+                raise HTTPException(
+                    status_code=500,
+                    detail="AZURE_OPENAI_ENDPOINT must be provided for image generation",
+                )
+            base_url = f"{azure_endpoint.rstrip('/')}/openai/v1/"
+            client = AsyncOpenAI(api_key=azure_api_key, base_url=base_url)
+        else:
+            openai_api_key = get_openai_api_key_env()
+            if not openai_api_key:
+                raise HTTPException(
+                    status_code=500,
+                    detail="OPENAI_API_KEY must be provided for image generation",
+                )
+            client = AsyncOpenAI(api_key=openai_api_key)
         result = await client.images.generate(
             model=model,
             prompt=prompt,

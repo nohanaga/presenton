@@ -15,6 +15,7 @@ import {
 import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover";
 import { cn } from "@/lib/utils";
 import OpenAIConfig from "./OpenAIConfig";
+import AzureOpenAIConfig from "./AzureOpenAIConfig";
 import GoogleConfig from "./GoogleConfig";
 import AnthropicConfig from "./AnthropicConfig";
 import OllamaConfig from "./OllamaConfig";
@@ -92,6 +93,8 @@ export default function LLMProviderSelection({
   useEffect(() => {
     const needsModelSelection =
       (llmConfig.LLM === "openai" && !llmConfig.OPENAI_MODEL) ||
+      (llmConfig.LLM === "azure_openai" &&
+        !llmConfig.AZURE_OPENAI_CHAT_DEPLOYMENT_NAME) ||
       (llmConfig.LLM === "google" && !llmConfig.GOOGLE_MODEL) ||
       (llmConfig.LLM === "ollama" && !llmConfig.OLLAMA_MODEL) ||
       (llmConfig.LLM === "custom" && !llmConfig.CUSTOM_MODEL) ||
@@ -99,14 +102,20 @@ export default function LLMProviderSelection({
 
     const needsProviderApiKey =
       (llmConfig.LLM === "openai" && !llmConfig.OPENAI_API_KEY) ||
+      (llmConfig.LLM === "azure_openai" && !llmConfig.AZURE_OPENAI_API_KEY) ||
       (llmConfig.LLM === "google" && !llmConfig.GOOGLE_API_KEY) ||
       (llmConfig.LLM === "anthropic" && !llmConfig.ANTHROPIC_API_KEY);
 
     const needsImageProviderApiKey =
       !llmConfig.DISABLE_IMAGE_GENERATION &&
-      ((llmConfig.IMAGE_PROVIDER === "dall-e-3" && !llmConfig.OPENAI_API_KEY) ||
+      ((llmConfig.IMAGE_PROVIDER === "dall-e-3" &&
+        (llmConfig.LLM === "azure_openai"
+          ? !llmConfig.AZURE_OPENAI_API_KEY
+          : !llmConfig.OPENAI_API_KEY)) ||
         (llmConfig.IMAGE_PROVIDER === "gpt-image-1.5" &&
-          !llmConfig.OPENAI_API_KEY) ||
+          (llmConfig.LLM === "azure_openai"
+            ? !llmConfig.AZURE_OPENAI_API_KEY
+            : !llmConfig.OPENAI_API_KEY)) ||
         (llmConfig.IMAGE_PROVIDER === "gemini_flash" &&
           !llmConfig.GOOGLE_API_KEY) ||
         (llmConfig.IMAGE_PROVIDER === "nanobanana_pro" &&
@@ -117,6 +126,10 @@ export default function LLMProviderSelection({
     const needsApiKey = needsProviderApiKey || needsImageProviderApiKey;
 
     const needsOllamaUrl = llmConfig.LLM === "ollama" && !llmConfig.OLLAMA_URL;
+
+    const needsAzureOpenAIConfig =
+      llmConfig.LLM === "azure_openai" &&
+      (!llmConfig.AZURE_OPENAI_ENDPOINT || !llmConfig.AZURE_OPENAI_API_VERSION);
 
     const needsComfyUIConfig =
       !llmConfig.DISABLE_IMAGE_GENERATION &&
@@ -129,6 +142,7 @@ export default function LLMProviderSelection({
         needsModelSelection ||
         needsApiKey ||
         needsOllamaUrl ||
+        needsAzureOpenAIConfig ||
         needsComfyUIConfig,
       text: needsModelSelection
         ? "Please Select a Model"
@@ -136,6 +150,8 @@ export default function LLMProviderSelection({
         ? "Please Enter API Key"
         : needsOllamaUrl
         ? "Please Enter Ollama URL"
+        : needsAzureOpenAIConfig
+        ? "Please Configure Azure OpenAI"
         : needsComfyUIConfig
         ? "Please Configure ComfyUI"
         : "Save Configuration",
@@ -169,6 +185,9 @@ export default function LLMProviderSelection({
     switch (field) {
       case "OPENAI_API_KEY":
         input_field_changed(value, "openai_api_key");
+        break;
+      case "AZURE_OPENAI_API_KEY":
+        input_field_changed(value, "azure_openai_api_key");
         break;
       case "GOOGLE_API_KEY":
         input_field_changed(value, "google_api_key");
@@ -335,8 +354,9 @@ export default function LLMProviderSelection({
           onValueChange={handleProviderChange}
           className="w-full"
         >
-          <TabsList className="grid w-full grid-cols-5 bg-transparent h-10">
+          <TabsList className="grid w-full grid-cols-6 bg-transparent h-10">
             <TabsTrigger value="openai">OpenAI</TabsTrigger>
+            <TabsTrigger value="azure_openai">Azure OpenAI</TabsTrigger>
             <TabsTrigger value="google">Google</TabsTrigger>
             <TabsTrigger value="anthropic">Anthropic</TabsTrigger>
             <TabsTrigger value="ollama">Ollama</TabsTrigger>
@@ -357,6 +377,20 @@ export default function LLMProviderSelection({
             <OpenAIConfig
               openaiApiKey={llmConfig.OPENAI_API_KEY || ""}
               openaiModel={llmConfig.OPENAI_MODEL || ""}
+              webGrounding={llmConfig.WEB_GROUNDING || false}
+              onInputChange={input_field_changed}
+            />
+          </TabsContent>
+
+          {/* Azure OpenAI Content */}
+          <TabsContent value="azure_openai" className="mt-6">
+            <AzureOpenAIConfig
+              azureOpenaiApiKey={llmConfig.AZURE_OPENAI_API_KEY || ""}
+              azureOpenaiEndpoint={llmConfig.AZURE_OPENAI_ENDPOINT || ""}
+              azureOpenaiChatDeploymentName={
+                llmConfig.AZURE_OPENAI_CHAT_DEPLOYMENT_NAME || ""
+              }
+              azureOpenaiApiVersion={llmConfig.AZURE_OPENAI_API_VERSION || ""}
               webGrounding={llmConfig.WEB_GROUNDING || false}
               onInputChange={input_field_changed}
             />
