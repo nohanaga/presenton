@@ -65,7 +65,16 @@ const setupUserConfigFromEnv = () => {
     existingConfig = JSON.parse(readFileSync(userConfigPath, "utf8"));
   }
 
-  if (!["ollama", "openai", "google"].includes(existingConfig.LLM)) {
+  if (
+    ![
+      "ollama",
+      "openai",
+      "azure_openai",
+      "google",
+      "anthropic",
+      "custom",
+    ].includes(existingConfig.LLM)
+  ) {
     existingConfig.LLM = undefined;
   }
 
@@ -165,22 +174,45 @@ const startServers = async () => {
     console.error("Next.js process failed to start:", err);
   });
 
-  const ollamaProcess = spawn("ollama", ["serve"], {
-    cwd: "/",
-    stdio: "inherit",
-    env: process.env,
-  });
+  const selectedLlm = (process.env.LLM || "").toLowerCase();
+  const ollamaUrl = process.env.OLLAMA_URL || "";
 
-  ollamaProcess.on("error", (err) => {
-    console.error("Ollama process failed to start:", err);
-  });
+  const isLocalOllamaUrl = (url) => {
+    if (!url) return true;
+    return (
+      url.includes("localhost") ||
+      url.includes("127.0.0.1") ||
+      url.includes("0.0.0.0")
+    );
+  };
+
+  const shouldStartOllamaServer =
+    selectedLlm === "ollama" && isLocalOllamaUrl(ollamaUrl);
+
+  let ollamaProcess;
+  if (shouldStartOllamaServer) {
+    ollamaProcess = spawn("ollama", ["serve"], {
+      cwd: "/",
+      stdio: "inherit",
+      env: process.env,
+    });
+
+    ollamaProcess.on("error", (err) => {
+      console.error("Ollama process failed to start:", err);
+    });
+  }
 
   // Keep the Node process alive until both servers exit
-  const exitCode = await Promise.race([
+  const processesToWatch = [
     new Promise((resolve) => fastApiProcess.on("exit", resolve)),
     new Promise((resolve) => nextjsProcess.on("exit", resolve)),
-    new Promise((resolve) => ollamaProcess.on("exit", resolve)),
-  ]);
+  ];
+
+  if (ollamaProcess) {
+    processesToWatch.push(new Promise((resolve) => ollamaProcess.on("exit", resolve)));
+  }
+
+  const exitCode = await Promise.race(processesToWatch);
 
   console.log(`One of the processes exited. Exit code: ${exitCode}`);
   process.exit(exitCode);

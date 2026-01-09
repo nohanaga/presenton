@@ -135,17 +135,10 @@ Build the Docker image locally from this repo, then run it.
 
 ```bash
 docker build -t presenton-local -f Dockerfile .
+```
 
-docker run -it --name presenton -p 5000:80 \
-  -e LLM="azure_openai" \
-  -e AZURE_OPENAI_API_KEY="******" \
-  -e AZURE_OPENAI_ENDPOINT="https://xxx.openai.azure.com/" \
-  -e AZURE_OPENAI_CHAT_DEPLOYMENT_NAME="gpt-5.2" \
-  -e AZURE_OPENAI_API_VERSION="2025-04-01-preview" \
-  -e IMAGE_PROVIDER="pexels" \
-  -e PEXELS_API_KEY="*******" \
-  -e CAN_CHANGE_KEYS="false" \
-  -v "./app_data:/app_data" presenton-local
+```bash
+docker run -it --name presenton -p 5000:80 -e LLM="azure_openai" -e AZURE_OPENAI_API_KEY="******" -e AZURE_OPENAI_ENDPOINT="https://xxx.openai.azure.com/" -e AZURE_OPENAI_CHAT_DEPLOYMENT_NAME="gpt-5.2" -e AZURE_OPENAI_API_VERSION="2025-04-01-preview" -e IMAGE_PROVIDER="dall-e-3" -e CAN_CHANGE_KEYS="false" -v "./app_data:/app_data" presenton-local
 ```
 
 ### Using Google
