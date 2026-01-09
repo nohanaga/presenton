@@ -128,6 +128,26 @@ You can disable anonymous telemetry using the following environment variable:
 docker run -it --name presenton -p 5000:80 -e LLM="openai" -e OPENAI_API_KEY="******" -e IMAGE_PROVIDER="dall-e-3" -e CAN_CHANGE_KEYS="false" -v "./app_data:/app_data" ghcr.io/presenton/presenton:latest
 ```
 
+
+### Using Azure OpenAI
+Azure OpenAI support is available in this repository version.
+Build the Docker image locally from this repo, then run it.
+
+```bash
+docker build -t presenton-local -f Dockerfile .
+
+docker run -it --name presenton -p 5000:80 \
+  -e LLM="azure_openai" \
+  -e AZURE_OPENAI_API_KEY="******" \
+  -e AZURE_OPENAI_ENDPOINT="https://xxx.openai.azure.com/" \
+  -e AZURE_OPENAI_CHAT_DEPLOYMENT_NAME="gpt-5.2" \
+  -e AZURE_OPENAI_API_VERSION="2025-04-01-preview" \
+  -e IMAGE_PROVIDER="pexels" \
+  -e PEXELS_API_KEY="*******" \
+  -e CAN_CHANGE_KEYS="false" \
+  -v "./app_data:/app_data" presenton-local
+```
+
 ### Using Google
 
 ```bash
@@ -147,21 +167,6 @@ docker run -it --name presenton -p 5000:80 -e LLM="anthropic" -e ANTHROPIC_API_K
 ```
 
 ### Using OpenAI Compatible API
-### Using Azure OpenAI
-
-```bash
-docker run -it --name presenton -p 5000:80 \
-  -e LLM="azure_openai" \
-  -e AZURE_OPENAI_API_KEY="******" \
-  -e AZURE_OPENAI_ENDPOINT="https://xxx.openai.azure.com/" \
-  -e AZURE_OPENAI_CHAT_DEPLOYMENT_NAME="gpt-5.2" \
-  -e AZURE_OPENAI_API_VERSION="2025-04-01-preview" \
-  -e IMAGE_PROVIDER="pexels" \
-  -e PEXELS_API_KEY="*******" \
-  -e CAN_CHANGE_KEYS="false" \
-  -v "./app_data:/app_data" ghcr.io/presenton/presenton:latest
-```
-
 
 ```bash
 docker run -it -p 5000:80 -e CAN_CHANGE_KEYS="false"  -e LLM="custom" -e CUSTOM_LLM_URL="http://*****" -e CUSTOM_LLM_API_KEY="*****" -e CUSTOM_MODEL="llama3.2:3b" -e IMAGE_PROVIDER="pexels" -e  PEXELS_API_KEY="********" -v "./app_data:/app_data" ghcr.io/presenton/presenton:latest
